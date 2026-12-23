@@ -1,4 +1,5 @@
 const db = require("../models");
+const seedInitialData = require("./seed");
 
 async function connectDatabase() {
   try {
@@ -7,6 +8,8 @@ async function connectDatabase() {
 
     await db.sequelize.sync({ alter: true });
     console.log("Database tables synchronized.");
+
+    await seedInitialData();
   } catch (err) {
     console.error("Database connection failed:", err.message);
     throw err;
