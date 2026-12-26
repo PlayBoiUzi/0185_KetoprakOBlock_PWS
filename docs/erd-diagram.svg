@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 760" width="1160" height="760" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1160" height="760" fill="#f8fafc"/>
+  <text x="580" y="38" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">Entity Relationship Diagram (ERD) — Ketoprak O-Block REST API</text>
+  <text x="580" y="60" text-anchor="middle" font-size="13" fill="#475569">PostgreSQL &amp; Sequelize ORM — 6 Entitas Utama + 1 Tabel Junction (Many-to-Many)</text>
+
+  <!-- Relations (Lines) -->
+  <!-- users (1) -> (N) pesanan -->
+  <line x1="280" y1="200" x2="430" y2="200" stroke="#1e3a8a" stroke-width="2.2"/>
+  <text x="292" y="190" font-size="12" font-weight="bold" fill="#1e3a8a">1</text>
+  <text x="408" y="190" font-size="12" font-weight="bold" fill="#1e3a8a">N</text>
+  <text x="355" y="218" text-anchor="middle" font-size="11" fill="#334155">membuat</text>
+
+  <!-- pesanan (1) -> (N) pesanan_item -->
+  <line x1="690" y1="200" x2="840" y2="200" stroke="#1e3a8a" stroke-width="2.2"/>
+  <text x="702" y="190" font-size="12" font-weight="bold" fill="#1e3a8a">1</text>
+  <text x="818" y="190" font-size="12" font-weight="bold" fill="#1e3a8a">N</text>
+  <text x="765" y="218" text-anchor="middle" font-size="11" fill="#334155">memiliki</text>
+
+  <!-- produk (1) -> (N) pesanan_item -->
+  <path d="M 690 540 L 980 540 L 980 355" fill="none" stroke="#1e3a8a" stroke-width="2.2"/>
+  <text x="704" y="530" font-size="12" font-weight="bold" fill="#1e3a8a">1</text>
+  <text x="990" y="375" font-size="12" font-weight="bold" fill="#1e3a8a">N</text>
+  <text x="850" y="530" text-anchor="middle" font-size="11" fill="#334155">dipesan dalam</text>
+
+  <!-- kategori (1) -> (N) produk -->
+  <line x1="280" y1="530" x2="430" y2="530" stroke="#1e3a8a" stroke-width="2.2"/>
+  <text x="292" y="520" font-size="12" font-weight="bold" fill="#1e3a8a">1</text>
+  <text x="408" y="520" font-size="12" font-weight="bold" fill="#1e3a8a">N</text>
+  <text x="355" y="548" text-anchor="middle" font-size="11" fill="#334155">mengelompokkan</text>
+
+  <!-- produk (1) -> (N) produk_topping -->
+  <line x1="560" y1="670" x2="560" y2="715" stroke="#0f766e" stroke-width="2.2"/>
+  <line x1="560" y1="715" x2="760" y2="715" stroke="#0f766e" stroke-width="2.2"/>
+  <text x="570" y="695" font-size="12" font-weight="bold" fill="#0f766e">1</text>
+  <text x="742" y="707" font-size="12" font-weight="bold" fill="#0f766e">N</text>
+
+  <!-- topping (1) -> (N) produk_topping -->
+  <line x1="980" y1="675" x2="980" y2="715" stroke="#0f766e" stroke-width="2.2"/>
+  <line x1="940" y1="715" x2="980" y2="715" stroke="#0f766e" stroke-width="2.2"/>
+  <text x="990" y="695" font-size="12" font-weight="bold" fill="#0f766e">1</text>
+  <text x="945" y="707" font-size="12" font-weight="bold" fill="#0f766e">N</text>
+
+  <!-- Entity: users -->
+  <g transform="translate(40,95)">
+    <rect width="240" height="235" rx="8" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+    <rect width="240" height="34" rx="8" fill="#1e3a8a"/>
+    <rect y="22" width="240" height="12" fill="#1e3a8a"/>
+    <text x="120" y="23" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">users</text>
+    <text x="14" y="56" font-size="12" font-weight="bold" fill="#b45309">PK  id : INTEGER</text>
+    <text x="14" y="78" font-size="12" fill="#0f172a">    nama : VARCHAR(100)</text>
+    <text x="14" y="100" font-size="12" fill="#0f172a">UQ  email : VARCHAR(120)</text>
+    <text x="14" y="122" font-size="12" fill="#0f172a">    password : VARCHAR(255)</text>
+    <text x="14" y="144" font-size="12" fill="#0f172a">    role : ENUM(pemilik,pelayan,pelanggan)</text>
+    <text x="14" y="166" font-size="12" fill="#0f172a">    aktif : BOOLEAN</text>
+    <text x="14" y="188" font-size="12" fill="#0f172a">    refresh_token : TEXT</text>
+    <text x="14" y="214" font-size="11" fill="#64748b">    createdAt, updatedAt : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity: pesanan -->
+  <g transform="translate(430,95)">
+    <rect width="260" height="260" rx="8" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+    <rect width="260" height="34" rx="8" fill="#1e3a8a"/>
+    <rect y="22" width="260" height="12" fill="#1e3a8a"/>
+    <text x="130" y="23" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">pesanan</text>
+    <text x="14" y="56" font-size="12" font-weight="bold" fill="#b45309">PK  id : INTEGER</text>
+    <text x="14" y="78" font-size="12" fill="#0f172a">UQ  kode : VARCHAR(20)</text>
+    <text x="14" y="100" font-size="12" fill="#0f172a">    nama_pelanggan : VARCHAR(100)</text>
+    <text x="14" y="122" font-size="12" fill="#0f172a">    meja : VARCHAR(20)</text>
+    <text x="14" y="144" font-size="12" fill="#0f172a">    tipe : ENUM(makan_di_tempat,bungkus)</text>
+    <text x="14" y="166" font-size="12" fill="#0f172a">    total : INTEGER</text>
+    <text x="14" y="188" font-size="12" fill="#0f172a">    status : ENUM(baru,diproses,siap,selesai)</text>
+    <text x="14" y="210" font-size="12" fill="#0f172a">    catatan : TEXT</text>
+    <text x="14" y="232" font-size="12" font-weight="bold" fill="#0369a1">FK  user_id : INTEGER → users.id</text>
+    <text x="14" y="250" font-size="11" fill="#64748b">    createdAt, updatedAt : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity: pesanan_item -->
+  <g transform="translate(840,95)">
+    <rect width="280" height="260" rx="8" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+    <rect width="280" height="34" rx="8" fill="#1e3a8a"/>
+    <rect y="22" width="280" height="12" fill="#1e3a8a"/>
+    <text x="140" y="23" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">pesanan_item</text>
+    <text x="14" y="56" font-size="12" font-weight="bold" fill="#b45309">PK  id : INTEGER</text>
+    <text x="14" y="78" font-size="12" font-weight="bold" fill="#0369a1">FK  pesanan_id : INTEGER → pesanan.id</text>
+    <text x="14" y="100" font-size="12" font-weight="bold" fill="#0369a1">FK  produk_id : INTEGER → produk.id</text>
+    <text x="14" y="122" font-size="12" fill="#0f172a">    qty : INTEGER (1–50)</text>
+    <text x="14" y="144" font-size="12" fill="#0f172a">    level_pedas : INTEGER (0–5)</text>
+    <text x="14" y="166" font-size="12" fill="#0f172a">    tanpa_bawang : BOOLEAN</text>
+    <text x="14" y="188" font-size="12" fill="#0f172a">    harga_satuan : INTEGER</text>
+    <text x="14" y="210" font-size="12" fill="#0f172a">    subtotal : INTEGER</text>
+    <text x="14" y="238" font-size="11" fill="#64748b">    createdAt, updatedAt : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity: kategori -->
+  <g transform="translate(40,445)">
+    <rect width="240" height="165" rx="8" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+    <rect width="240" height="34" rx="8" fill="#1e3a8a"/>
+    <rect y="22" width="240" height="12" fill="#1e3a8a"/>
+    <text x="120" y="23" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">kategori</text>
+    <text x="14" y="58" font-size="12" font-weight="bold" fill="#b45309">PK  id : INTEGER</text>
+    <text x="14" y="82" font-size="12" fill="#0f172a">UQ  nama : VARCHAR(80)</text>
+    <text x="14" y="106" font-size="12" fill="#0f172a">    deskripsi : TEXT</text>
+    <text x="14" y="138" font-size="11" fill="#64748b">    createdAt, updatedAt : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity: produk -->
+  <g transform="translate(430,415)">
+    <rect width="260" height="255" rx="8" fill="#ffffff" stroke="#1e3a8a" stroke-width="2"/>
+    <rect width="260" height="34" rx="8" fill="#1e3a8a"/>
+    <rect y="22" width="260" height="12" fill="#1e3a8a"/>
+    <text x="130" y="23" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">produk</text>
+    <text x="14" y="56" font-size="12" font-weight="bold" fill="#b45309">PK  id : INTEGER</text>
+    <text x="14" y="78" font-size="12" fill="#0f172a">    nama : VARCHAR(120)</text>
+    <text x="14" y="100" font-size="12" fill="#0f172a">    harga : INTEGER</text>
+    <text x="14" y="122" font-size="12" fill="#0f172a">    deskripsi : TEXT</text>
+    <text x="14" y="144" font-size="12" fill="#0f172a">    kustomisasi : BOOLEAN</text>
+    <text x="14" y="166" font-size="12" fill="#0f172a">    tersedia : BOOLEAN</text>
+    <text x="14" y="188" font-size="12" fill="#0f172a">    gambar_url : TEXT</text>
+    <text x="14" y="212" font-size="12" font-weight="bold" fill="#0369a1">FK  kategori_id : INTEGER → kategori.id</text>
+    <text x="14" y="238" font-size="11" fill="#64748b">    createdAt, updatedAt : TIMESTAMP</text>
+  </g>
+
+  <!-- Entity: topping -->
+  <g transform="translate(860,555)">
+    <rect width="240" height="120" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <rect width="240" height="32" rx="8" fill="#0f766e"/>
+    <rect y="20" width="240" height="12" fill="#0f766e"/>
+    <text x="120" y="21" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">topping</text>
+    <text x="14" y="52" font-size="12" font-weight="bold" fill="#b45309">PK  id : INTEGER</text>
+    <text x="14" y="72" font-size="12" fill="#0f172a">UQ  nama : VARCHAR(80)</text>
+    <text x="14" y="92" font-size="12" fill="#0f172a">    harga_tambahan : INTEGER</text>
+    <text x="14" y="110" font-size="12" fill="#0f172a">    tersedia : BOOLEAN</text>
+  </g>
+
+  <!-- Junction: produk_topping -->
+  <g transform="translate(760,680)">
+    <rect width="180" height="68" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="2" stroke-dasharray="6,3"/>
+    <text x="90" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f766e">produk_topping (M:N)</text>
+    <text x="12" y="40" font-size="11" fill="#0f172a">PK,FK produk_id → produk.id</text>
+    <text x="12" y="56" font-size="11" fill="#0f172a">PK,FK topping_id → topping.id</text>
+  </g>
+</svg>

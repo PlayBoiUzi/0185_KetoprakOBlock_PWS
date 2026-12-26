@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 720" width="1040" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1040" height="720" fill="#f8fafc"/>
+  <text x="520" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">Use Case Diagram — Ketoprak O-Block REST API</text>
+  <text x="520" y="58" text-anchor="middle" font-size="13" fill="#475569">Sistem Backend Pemesanan &amp; Manajemen Warung Ketoprak O-Block (Role-Based Access Control)</text>
+
+  <!-- System Boundary -->
+  <rect x="230" y="82" width="580" height="610" rx="14" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5"/>
+  <text x="520" y="108" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e3a8a">Sistem Backend REST API Ketoprak O-Block</text>
+
+  <!-- Actor 1: Pelanggan (Left Top) -->
+  <g transform="translate(80,175)">
+    <circle cx="30" cy="18" r="14" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="32" x2="30" y2="74" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="6" y1="48" x2="54" y2="48" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="74" x2="10" y2="104" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="74" x2="50" y2="104" stroke="#0f172a" stroke-width="2.5"/>
+    <text x="30" y="124" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">Pelanggan</text>
+  </g>
+
+  <!-- Actor 2: Pelayan (Left Bottom) -->
+  <g transform="translate(80,455)">
+    <circle cx="30" cy="18" r="14" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="32" x2="30" y2="74" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="6" y1="48" x2="54" y2="48" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="74" x2="10" y2="104" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="74" x2="50" y2="104" stroke="#0f172a" stroke-width="2.5"/>
+    <text x="30" y="124" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">Pelayan</text>
+  </g>
+
+  <!-- Actor 3: Pemilik (Right Center) -->
+  <g transform="translate(895,330)">
+    <circle cx="30" cy="18" r="14" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="32" x2="30" y2="74" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="6" y1="48" x2="54" y2="48" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="74" x2="10" y2="104" stroke="#0f172a" stroke-width="2.5"/>
+    <line x1="30" y1="74" x2="50" y2="104" stroke="#0f172a" stroke-width="2.5"/>
+    <text x="30" y="124" text-anchor="middle" font-size="14" font-weight="bold" fill="#0f172a">Pemilik</text>
+  </g>
+
+  <!-- Use Cases (Ellipses) -->
+  <!-- UC1: Auth -->
+  <ellipse cx="520" cy="158" rx="225" ry="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="520" y="163" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">UC-01: Register, Login, Refresh Token &amp; Logout</text>
+
+  <!-- UC2: Lihat & Cari Menu -->
+  <ellipse cx="520" cy="224" rx="225" ry="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="520" y="229" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">UC-02: Lihat &amp; Cari Kategori, Produk, Topping</text>
+
+  <!-- UC3: Buat & Kelola Pesanan Sendiri -->
+  <ellipse cx="520" cy="290" rx="225" ry="26" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="520" y="295" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">UC-03: Buat, Lihat, Ubah &amp; Batalkan Pesanan</text>
+
+  <!-- UC4: Antrean Dapur & Status Pesanan -->
+  <ellipse cx="520" cy="364" rx="225" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="520" y="369" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">UC-04: Kelola Antrean &amp; Update Status Pesanan</text>
+
+  <!-- UC5: Laporan Ringkasan Harian -->
+  <ellipse cx="520" cy="430" rx="225" ry="26" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="520" y="435" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">UC-05: Lihat Ringkasan Omzet &amp; Porsi Harian</text>
+
+  <!-- UC6: CRUDS Kategori & Topping -->
+  <ellipse cx="520" cy="504" rx="225" ry="26" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="520" y="509" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">UC-06: Kelola CRUDS Kategori &amp; Topping</text>
+
+  <!-- UC7: CRUDS Produk & Upload Gambar -->
+  <ellipse cx="520" cy="570" rx="225" ry="26" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="520" y="575" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">UC-07: Kelola CRUDS Produk &amp; Upload Gambar</text>
+
+  <!-- UC8: CRUDS Pengguna & Role -->
+  <ellipse cx="520" cy="636" rx="225" ry="26" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="520" y="641" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">UC-08: Kelola CRUDS Pengguna &amp; Hak Akses Role</text>
+
+  <!-- Connections: Pelanggan -->
+  <line x1="140" y1="215" x2="295" y2="158" stroke="#334155" stroke-width="1.8"/>
+  <line x1="140" y1="224" x2="295" y2="224" stroke="#334155" stroke-width="1.8"/>
+  <line x1="140" y1="235" x2="295" y2="290" stroke="#334155" stroke-width="1.8"/>
+
+  <!-- Connections: Pelayan -->
+  <line x1="140" y1="485" x2="295" y2="164" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="140" y1="492" x2="295" y2="230" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="140" y1="500" x2="295" y2="364" stroke="#059669" stroke-width="2"/>
+  <line x1="140" y1="510" x2="295" y2="430" stroke="#059669" stroke-width="2"/>
+
+  <!-- Connections: Pemilik -->
+  <line x1="890" y1="365" x2="745" y2="158" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="890" y1="372" x2="745" y2="224" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="890" y1="380" x2="745" y2="364" stroke="#059669" stroke-width="1.8"/>
+  <line x1="890" y1="388" x2="745" y2="430" stroke="#059669" stroke-width="1.8"/>
+  <line x1="890" y1="398" x2="745" y2="504" stroke="#d97706" stroke-width="2"/>
+  <line x1="890" y1="406" x2="745" y2="570" stroke="#d97706" stroke-width="2"/>
+  <line x1="890" y1="414" x2="745" y2="636" stroke="#d97706" stroke-width="2"/>
+</svg>
