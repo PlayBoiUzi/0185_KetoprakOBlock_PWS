@@ -14,6 +14,9 @@ app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 // Sajikan file gambar hasil upload lokal (mode development)
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+// Dokumentasi Swagger/OpenAPI dapat diakses tanpa login dan tanpa koneksi database
+app.use(require("./docs/swagger"));
+
 // Root endpoint memberikan info cepat API & tautan dokumentasi
 app.get("/", (req, res) => {
   return res.status(200).json({

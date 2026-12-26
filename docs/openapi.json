@@ -1,0 +1,771 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Ketoprak O-Block REST API",
+    "version": "1.0.0",
+    "description": "Backend REST API untuk manajemen warung Ketoprak O-Block (Project Akhir Pengembangan Web Service). Mendukung autentikasi JWT (Access + Refresh Token), RBAC (pemilik, pelayan, pelanggan), relasi 6 entitas PostgreSQL/Sequelize, 5 fitur CRUDS lengkap, serta upload gambar menu."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server API aktif (Lokal maupun Vercel)"
+    }
+  ],
+  "tags": [
+    { "name": "System", "description": "Cek status kesehatan API" },
+    { "name": "Auth", "description": "Registrasi, login, refresh token, logout, dan profil" },
+    { "name": "Kategori", "description": "CRUDS kategori menu Ketoprak O-Block" },
+    { "name": "Topping", "description": "CRUDS topping tambahan (relasi M:N ke Produk)" },
+    { "name": "Produk", "description": "CRUDS menu Ketoprak O-Block & upload gambar" },
+    { "name": "Pesanan", "description": "CRUDS pesanan pelanggan, antrean dapur, & ringkasan omzet" },
+    { "name": "Users", "description": "CRUDS manajemen pengguna (khusus role pemilik)" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Masukkan access_token dari endpoint POST /auth/login (tanpa awalan Bearer)."
+      }
+    },
+    "schemas": {
+      "MessageResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Operasi berhasil." }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Permintaan tidak valid." },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "service": { "type": "string", "example": "Ketoprak O-Block Web Service API" },
+          "timestamp": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UserPublic": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Pemilik Ketoprak O-Block" },
+          "email": { "type": "string", "format": "email", "example": "pemilik@ketoprakoblock.com" },
+          "role": { "type": "string", "enum": ["pemilik", "pelayan", "pelanggan"], "example": "pemilik" },
+          "aktif": { "type": "boolean", "example": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["nama", "email", "password"],
+        "properties": {
+          "nama": { "type": "string", "example": "Budi Santoso" },
+          "email": { "type": "string", "format": "email", "example": "budi@example.com" },
+          "password": { "type": "string", "minLength": 6, "example": "rahasia123" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "pemilik@ketoprakoblock.com" },
+          "password": { "type": "string", "example": "pemilik123" }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Login berhasil." },
+          "access_token": { "type": "string" },
+          "refresh_token": { "type": "string" },
+          "user": { "$ref": "#/components/schemas/UserPublic" }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refresh_token"],
+        "properties": {
+          "refresh_token": { "type": "string" }
+        }
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Token berhasil diperbarui." },
+          "access_token": { "type": "string" },
+          "refresh_token": { "type": "string" }
+        }
+      },
+      "Kategori": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Makanan" },
+          "deskripsi": { "type": "string", "nullable": true, "example": "Aneka menu ketoprak khas Ketoprak O-Block." },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "KategoriInput": {
+        "type": "object",
+        "required": ["nama"],
+        "properties": {
+          "nama": { "type": "string", "example": "Camilan" },
+          "deskripsi": { "type": "string", "example": "Aneka gorengan dan kerupuk pendamping." }
+        }
+      },
+      "Topping": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Telur Dadar" },
+          "harga_tambahan": { "type": "integer", "example": 4000 },
+          "tersedia": { "type": "boolean", "example": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ToppingInput": {
+        "type": "object",
+        "required": ["nama"],
+        "properties": {
+          "nama": { "type": "string", "example": "Telur Asin" },
+          "harga_tambahan": { "type": "integer", "example": 5000 },
+          "tersedia": { "type": "boolean", "example": true }
+        }
+      },
+      "Produk": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama": { "type": "string", "example": "Ketoprak Original O-Block" },
+          "harga": { "type": "integer", "example": 15000 },
+          "deskripsi": { "type": "string", "nullable": true },
+          "kustomisasi": { "type": "boolean", "example": true },
+          "tersedia": { "type": "boolean", "example": true },
+          "gambar_url": { "type": "string", "nullable": true },
+          "kategori_id": { "type": "integer", "example": 1 },
+          "kategori": { "$ref": "#/components/schemas/Kategori" },
+          "topping": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Topping" }
+          }
+        }
+      },
+      "ProdukInput": {
+        "type": "object",
+        "required": ["nama", "harga", "kategori_id"],
+        "properties": {
+          "nama": { "type": "string", "example": "Ketoprak Telur Ceplok" },
+          "harga": { "type": "integer", "example": 19000 },
+          "deskripsi": { "type": "string", "example": "Ketoprak dengan telur ceplok setengah matang." },
+          "kustomisasi": { "type": "boolean", "example": true },
+          "tersedia": { "type": "boolean", "example": true },
+          "gambar_url": { "type": "string", "nullable": true },
+          "kategori_id": { "type": "integer", "example": 1 },
+          "topping_ids": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "example": [1, 3]
+          }
+        }
+      },
+      "PesananItemInput": {
+        "type": "object",
+        "required": ["produk_id", "qty"],
+        "properties": {
+          "produk_id": { "type": "integer", "example": 1 },
+          "qty": { "type": "integer", "minimum": 1, "maximum": 50, "example": 2 },
+          "level_pedas": { "type": "integer", "minimum": 0, "maximum": 5, "example": 3 },
+          "tanpa_bawang": { "type": "boolean", "example": false }
+        }
+      },
+      "PesananItem": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "pesanan_id": { "type": "integer", "example": 1 },
+          "produk_id": { "type": "integer", "example": 1 },
+          "qty": { "type": "integer", "example": 2 },
+          "level_pedas": { "type": "integer", "example": 3 },
+          "tanpa_bawang": { "type": "boolean", "example": false },
+          "harga_satuan": { "type": "integer", "example": 15000 },
+          "subtotal": { "type": "integer", "example": 30000 }
+        }
+      },
+      "Pesanan": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "kode": { "type": "string", "example": "KOB-001" },
+          "nama_pelanggan": { "type": "string", "example": "Rafi" },
+          "meja": { "type": "string", "nullable": true, "example": "4" },
+          "tipe": { "type": "string", "enum": ["makan_di_tempat", "bungkus"], "example": "makan_di_tempat" },
+          "total": { "type": "integer", "example": 30000 },
+          "status": { "type": "string", "enum": ["baru", "diproses", "siap", "selesai"], "example": "baru" },
+          "catatan": { "type": "string", "nullable": true, "example": "Bumbu dipisah" },
+          "user_id": { "type": "integer", "example": 3 },
+          "user": { "$ref": "#/components/schemas/UserPublic" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PesananItem" }
+          }
+        }
+      },
+      "PesananCreateInput": {
+        "type": "object",
+        "required": ["nama_pelanggan", "items"],
+        "properties": {
+          "nama_pelanggan": { "type": "string", "example": "Rafi" },
+          "meja": { "type": "string", "example": "4" },
+          "tipe": { "type": "string", "enum": ["makan_di_tempat", "bungkus"], "example": "makan_di_tempat" },
+          "catatan": { "type": "string", "example": "Kerupuk banyakin" },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/PesananItemInput" }
+          }
+        }
+      },
+      "PesananUpdateInput": {
+        "type": "object",
+        "properties": {
+          "nama_pelanggan": { "type": "string", "example": "Rafi" },
+          "meja": { "type": "string", "example": "5" },
+          "tipe": { "type": "string", "enum": ["makan_di_tempat", "bungkus"] },
+          "status": { "type": "string", "enum": ["baru", "diproses", "siap", "selesai"], "example": "diproses" },
+          "catatan": { "type": "string", "example": "Tambahkan sendok" }
+        }
+      },
+      "RingkasanResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "tanggal": { "type": "string", "example": "2026-12-23" },
+              "total_pesanan": { "type": "integer", "example": 12 },
+              "total_porsi": { "type": "integer", "example": 20 },
+              "omzet": { "type": "integer", "example": 340000 },
+              "per_status": {
+                "type": "object",
+                "properties": {
+                  "baru": { "type": "integer" },
+                  "diproses": { "type": "integer" },
+                  "siap": { "type": "integer" },
+                  "selesai": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "UserCreateInput": {
+        "type": "object",
+        "required": ["nama", "email", "password"],
+        "properties": {
+          "nama": { "type": "string", "example": "Andi Kasir" },
+          "email": { "type": "string", "format": "email", "example": "andi@ketoprakoblock.com" },
+          "password": { "type": "string", "minLength": 6, "example": "pelayan123" },
+          "role": { "type": "string", "enum": ["pemilik", "pelayan", "pelanggan"], "example": "pelayan" },
+          "aktif": { "type": "boolean", "example": true }
+        }
+      },
+      "UserUpdateInput": {
+        "type": "object",
+        "properties": {
+          "nama": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 6 },
+          "role": { "type": "string", "enum": ["pemilik", "pelayan", "pelanggan"] },
+          "aktif": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Cek status kesehatan server API",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Server berjalan normal",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HealthResponse" } } }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi akun pelanggan baru",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } }
+        },
+        "responses": {
+          "201": { "description": "Registrasi berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPublic" } } } },
+          "400": { "description": "Validasi gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { "description": "Email sudah terdaftar", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login untuk mendapatkan JWT access_token dan refresh_token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } } },
+          "400": { "description": "Input kosong", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Email atau password salah", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Perbarui access_token menggunakan refresh_token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Token baru berhasil diterbitkan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshResponse" } } } },
+          "400": { "description": "refresh_token wajib diisi", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Refresh token tidak valid atau sudah dicabut", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Logout dan cabut refresh_token di database",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Logout berhasil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Ambil profil pengguna yang sedang login",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Berhasil mengambil profil", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPublic" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/kategori": {
+      "get": {
+        "tags": ["Kategori"],
+        "summary": "Ambil semua kategori atau cari dengan query ?search=",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Kata kunci pencarian nama/deskripsi kategori" }
+        ],
+        "responses": {
+          "200": { "description": "Daftar kategori", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Kategori" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Kategori"],
+        "summary": "Tambah kategori baru (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/KategoriInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Kategori ditambahkan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Kategori" } } } },
+          "400": { "description": "Validasi gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Forbidden (bukan pemilik)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/kategori/{id}": {
+      "get": {
+        "tags": ["Kategori"],
+        "summary": "Ambil detail kategori berdasarkan ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail kategori", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Kategori" } } } },
+          "404": { "description": "Tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Kategori"],
+        "summary": "Perbarui kategori berdasarkan ID (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/KategoriInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Kategori diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Kategori" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Kategori"],
+        "summary": "Hapus kategori berdasarkan ID (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Kategori dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } },
+          "409": { "description": "Masih dipakai oleh produk", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/topping": {
+      "get": {
+        "tags": ["Topping"],
+        "summary": "Ambil semua topping atau cari dengan ?search= & ?tersedia=",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "tersedia", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar topping", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Topping" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Topping"],
+        "summary": "Tambah topping baru (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ToppingInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Topping ditambahkan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Topping" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/topping/{id}": {
+      "get": {
+        "tags": ["Topping"],
+        "summary": "Ambil detail topping berdasarkan ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail topping", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Topping" } } } },
+          "404": { "description": "Tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Topping"],
+        "summary": "Perbarui topping berdasarkan ID (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ToppingInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Topping diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Topping" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Topping"],
+        "summary": "Hapus topping berdasarkan ID (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Topping dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
+    "/produk": {
+      "get": {
+        "tags": ["Produk"],
+        "summary": "Ambil semua menu produk atau cari dengan ?search=, ?kategori_id=, ?tersedia=",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Cari berdasarkan nama atau deskripsi produk" },
+          { "name": "kategori_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "tersedia", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar produk lengkap dengan relasi kategori & topping", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Produk" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Produk"],
+        "summary": "Tambah menu produk baru (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProdukInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Produk ditambahkan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Produk" } } } },
+          "400": { "description": "Validasi gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/produk/{id}": {
+      "get": {
+        "tags": ["Produk"],
+        "summary": "Ambil detail produk berdasarkan ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail produk", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Produk" } } } },
+          "404": { "description": "Produk tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Produk"],
+        "summary": "Perbarui data produk dan relasi topping (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProdukInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Produk diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Produk" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Produk"],
+        "summary": "Hapus produk berdasarkan ID (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Produk dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } },
+          "409": { "description": "Masih ada di riwayat pesanan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/produk/{id}/gambar": {
+      "post": {
+        "tags": ["Produk"],
+        "summary": "Upload gambar produk via multipart/form-data (Multer, khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["gambar"],
+                "properties": {
+                  "gambar": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Gambar berhasil diunggah", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Produk" } } } },
+          "400": { "description": "File tidak valid atau terlalu besar", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/pesanan/ringkasan": {
+      "get": {
+        "tags": ["Pesanan"],
+        "summary": "Ringkasan jumlah pesanan, porsi, dan omzet hari ini (pemilik & pelayan)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Ringkasan harian", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RingkasanResponse" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/pesanan": {
+      "get": {
+        "tags": ["Pesanan"],
+        "summary": "Ambil daftar pesanan + pencarian (?search=, ?status=, ?tipe=)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Cari berdasarkan kode (KOB-001), nama pelanggan, atau meja" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["baru", "diproses", "siap", "selesai"] } },
+          { "name": "tipe", "in": "query", "schema": { "type": "string", "enum": ["makan_di_tempat", "bungkus"] } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar pesanan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pesanan" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Pesanan"],
+        "summary": "Buat pesanan baru dengan kalkulasi subtotal & total otomatis",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PesananCreateInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Pesanan berhasil dibuat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pesanan" } } } },
+          "400": { "description": "Validasi pesanan gagal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/pesanan/{id}": {
+      "get": {
+        "tags": ["Pesanan"],
+        "summary": "Ambil detail pesanan beserta item menu",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail pesanan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pesanan" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Pesanan"],
+        "summary": "Perbarui status atau detail pesanan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PesananUpdateInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Pesanan diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pesanan" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Pesanan"],
+        "summary": "Hapus atau batalkan pesanan",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Pesanan dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Ambil daftar pengguna + pencarian (?search=, ?role=, ?aktif=) (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["pemilik", "pelayan", "pelanggan"] } },
+          { "name": "aktif", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": {
+          "200": { "description": "Daftar pengguna", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPublic" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Users"],
+        "summary": "Tambah pengguna baru dengan role tertentu (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserCreateInput" } } }
+        },
+        "responses": {
+          "201": { "description": "Pengguna ditambahkan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPublic" } } } },
+          "409": { "description": "Email sudah digunakan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Ambil detail pengguna dan riwayat pesanannya (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail pengguna", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPublic" } } } },
+          "404": { "description": "Tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Users"],
+        "summary": "Perbarui data, role, status aktif, atau password pengguna (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserUpdateInput" } } }
+        },
+        "responses": {
+          "200": { "description": "Pengguna diperbarui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserPublic" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Users"],
+        "summary": "Hapus pengguna berdasarkan ID (khusus pemilik)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Pengguna dihapus", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } },
+          "409": { "description": "Masih memiliki riwayat pesanan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    }
+  }
+}
